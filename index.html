@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>수학 용사의 모험 ⚔️</title>
+    <!-- 초등학생이 읽기 쉬운 귀엽고 둥근 한글 폰트 (Jua) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        body {
+            font-family: 'Jua', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            background: #87ceeb;
+        }
+
+        /* 동화풍 배경 스크롤 애니메이션 */
+        @keyframes scrollClouds {
+            0% { background-position: 0 0; }
+            100% { background-position: -1200px 0; }
+        }
+
+        @keyframes scrollHills {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        @keyframes heroWalk {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            25% { transform: translateY(-10px) rotate(2deg); }
+            50% { transform: translateY(0px) rotate(0deg); }
+            75% { transform: translateY(-10px) rotate(-2deg); }
+        }
+
+        @keyframes heroIdle {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-4px); }
+        }
+
+        @keyframes upgradePop {
+            0% { transform: scale(1); filter: brightness(1); }
+            30% { transform: scale(1.18); filter: brightness(1.4) drop-shadow(0 0 20px gold); }
+            60% { transform: scale(0.95); }
+            100% { transform: scale(1); filter: brightness(1); }
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 0; transform: translate(-50%, 10px) scale(0.8); }
+            20% { opacity: 1; transform: translate(-50%, -10px) scale(1.05); }
+            80% { opacity: 1; transform: translate(-50%, -25px) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -45px) scale(0.9); }
+        }
+
+        @keyframes sparkleSpin {
+            0% { transform: scale(0) rotate(0deg); opacity: 0; }
+            50% { transform: scale(1.2) rotate(180deg); opacity: 1; }
+            100% { transform: scale(0) rotate(360deg); opacity: 0; }
+        }
+
+        .walking .hero-container {
+            animation: heroWalk 0.55s infinite ease-in-out;
+        }
+
+        .idle .hero-container {
+            animation: heroIdle 2s infinite ease-in-out;
+        }
+
+        .upgrading .hero-container {
+            animation: upgradePop 0.7s ease-out;
+        }
+
+        .hills-track {
+            display: flex;
+            width: 200%;
+            height: 100%;
+        }
+
+        .walking .hills-track {
+            animation: scrollHills 6s linear infinite;
+        }
+
+        .walking .hills-track-far {
+            animation: scrollHills 14s linear infinite;
+        }
+
+        .walking .road-track {
+            animation: scrollHills 3s linear infinite;
+        }
+
+        .float-banner {
+            animation: floatUp 2.2s forwards ease-out;
+        }
+
+        /* 입체감 있는 게임 버튼 */
+        .game-btn {
+            transition: transform 0.1s, box-shadow 0.1s, filter 0.1s;
+        }
+        .game-btn:hover {
+            filter: brightness(1.05);
+        }
+        .game-btn:active {
+            transform: translateY(6px);
+        }
+
+        .choice-btn {
+            box-shadow: 0 8px 0 #1d4ed8, 0 12px 20px rgba(0, 0, 0, 0.2);
+        }
+        .choice-btn:active {
+            box-shadow: 0 2px 0 #1d4ed8, 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .choice-correct {
+            background: linear-gradient(180deg, #4ade80 0%, #22c55e 100%) !important;
+            box-shadow: 0 8px 0 #15803d !important;
+            color: white !important;
+        }
+
+        .choice-wrong {
+            background: linear-gradient(180deg, #f87171 0%, #ef4444 100%) !important;
+            box-shadow: 0 8px 0 #b91c1c !important;
+            color: white !important;
+        }
+
+        .start-btn {
+            box-shadow: 0 8px 0 #047857, 0 12px 24px rgba(0, 0, 0, 0.25);
+        }
+        .start-btn:active {
+            box-shadow: 0 2px 0 #047857, 0 4px 10px rgba(0, 0, 0, 0.25);
+        }
+
+        .stage-select-btn.active {
+            background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+            color: #ffffff;
+            border-color: #ffffff;
+            box-shadow: 0 6px 0 #b45309;
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body class="relative overflow-hidden flex flex-col">
+
+    <!-- =====================================
+         1. 동화풍 판타지 배경 레이어
+         ===================================== -->
+    <div id="world" class="absolute inset-0 z-0 overflow-hidden idle">
+        <!-- 하늘 그라데이션 -->
+        <div class="absolute inset-0 bg-gradient-to-b from-sky-400 via-sky-200 to-emerald-100"></div>
+
+        <!-- 햇살 -->
+        <div class="absolute top-6 right-10 w-24 h-24 md:w-32 md:h-32 rounded-full bg-yellow-200 shadow-[0_0_60px_25px_rgba(253,224,71,0.7)]"></div>
+
+        <!-- 구름 -->
+        <div class="absolute top-8 left-0 right-0 h-32 opacity-90 pointer-events-none"
+             style="background-image: radial-gradient(circle 35px at 50px 50px, #fff 98%, transparent),
+                                     radial-gradient(circle 45px at 90px 45px, #fff 98%, transparent),
+                                     radial-gradient(circle 30px at 130px 55px, #fff 98%, transparent),
+                                     radial-gradient(circle 30px at 380px 75px, #fff 98%, transparent),
+                                     radial-gradient(circle 42px at 415px 65px, #fff 98%, transparent),
+                                     radial-gradient(circle 28px at 450px 78px, #fff 98%, transparent);
+                    background-size: 600px 120px; background-repeat: repeat-x;
+                    animation: scrollClouds 45s linear infinite;">
+        </div>
+
+        <!-- 먼 초록 언덕 -->
+        <div class="absolute bottom-28 md:bottom-32 left-0 w-full h-44 overflow-hidden pointer-events-none">
+            <div class="hills-track hills-track-far">
+                <svg class="w-1/2 h-full" viewBox="0 0 800 180" preserveAspectRatio="none">
+                    <path d="M0,180 L0,110 Q150,20 320,100 T640,90 T800,110 L800,180 Z" fill="#6ee7b7"/>
+                    <path d="M0,180 L0,130 Q200,50 400,120 T800,130 L800,180 Z" fill="#34d399"/>
+                </svg>
+                <svg class="w-1/2 h-full" viewBox="0 0 800 180" preserveAspectRatio="none">
+                    <path d="M0,180 L0,110 Q150,20 320,100 T640,90 T800,110 L800,180 Z" fill="#6ee7b7"/>
+                    <path d="M0,180 L0,130 Q200,50 400,120 T800,130 L800,180 Z" fill="#34d399"/>
+                </svg>
+            </div>
+        </div>
+
+        <!-- 가까운 언덕과 나무들 -->
+        <div class="absolute bottom-20 md:bottom-24 left-0 w-full h-36 overflow-hidden pointer-events-none">
+            <div class="hills-track">
+                <!-- 세트 1 -->
+                <svg class="w-1/2 h-full" viewBox="0 0 800 150" preserveAspectRatio="none">
+                    <path d="M0,150 L0,90 Q120,50 260,95 T550,80 T800,90 L800,150 Z" fill="#22c55e"/>
+                    <!-- 나무 1 -->
+                    <g transform="translate(110, 30)">
+                        <rect x="14" y="42" width="12" height="32" rx="4" fill="#92400e"/>
+                        <circle cx="20" cy="30" r="24" fill="#15803d"/>
+                        <circle cx="10" cy="24" r="14" fill="#16a34a"/>
+                    </g>
+                    <!-- 나무 2 -->
+                    <g transform="translate(460, 22)">
+                        <rect x="16" y="45" width="14" height="35" rx="4" fill="#78350f"/>
+                        <circle cx="23" cy="30" r="28" fill="#166534"/>
+                        <circle cx="32" cy="20" r="16" fill="#22c55e"/>
+                    </g>
+                    <!-- 작은 꽃들 -->
+                    <circle cx="320" cy="115" r="5" fill="#fde047"/>
+                    <circle cx="336" cy="122" r="4" fill="#f472b6"/>
+                    <circle cx="670" cy="118" r="5" fill="#ffffff"/>
+                </svg>
+                <!-- 세트 2 (무한 루프용 동일 그림) -->
+                <svg class="w-1/2 h-full" viewBox="0 0 800 150" preserveAspectRatio="none">
+                    <path d="M0,150 L0,90 Q120,50 260,95 T550,80 T800,90 L800,150 Z" fill="#22c55e"/>
+                    <g transform="translate(110, 30)">
+                        <rect x="14" y="42" width="12" height="32" rx="4" fill="#92400e"/>
+                        <circle cx="20" cy="30" r="24" fill="#15803d"/>
+                        <circle cx="10" cy="24" r="14" fill="#16a34a"/>
+                    </g>
+                    <g transform="translate(460, 22)">
+                        <rect x="16" y="45" width="14" height="35" rx="4" fill="#78350f"/>
+                        <circle cx="23" cy="30" r="28" fill="#166534"/>
+                        <circle cx="32" cy="20" r="16" fill="#22c55e"/>
+                    </g>
+                    <circle cx="320" cy="115" r="5" fill="#fde047"/>
+                    <circle cx="336" cy="122" r="4" fill="#f472b6"/>
+                    <circle cx="670" cy="118" r="5" fill="#ffffff"/>
+                </svg>
+            </div>
+        </div>
+
+        <!-- 흙길 -->
+        <div class="absolute bottom-0 left-0 w-full h-24 md:h-28 bg-amber-600 border-t-8 border-amber-500 overflow-hidden pointer-events-none">
+            <div class="hills-track road-track items-center">
+                <svg class="w-1/2 h-full" viewBox="0 0 800 100" preserveAspectRatio="none">
+                    <rect width="800" height="100" fill="#d97706"/>
+                    <ellipse cx="120" cy="40" rx="28" ry="8" fill="#b45309"/>
+                    <ellipse cx="340" cy="70" rx="35" ry="9" fill="#b45309"/>
+                    <ellipse cx="590" cy="35" rx="24" ry="7" fill="#f59e0b"/>
+                    <ellipse cx="720" cy="65" rx="30" ry="8" fill="#b45309"/>
+                </svg>
+                <svg class="w-1/2 h-full" viewBox="0 0 800 100" preserveAspectRatio="none">
+                    <rect width="800" height="100" fill="#d97706"/>
+                    <ellipse cx="120" cy="40" rx="28" ry="8" fill="#b45309"/>
+                    <ellipse cx="340" cy="70" rx="35" ry="9" fill="#b45309"/>
+                    <ellipse cx="590" cy="35" rx="24" ry="7" fill="#f59e0b"/>
+                    <ellipse cx="720" cy="65" rx="30" ry="8" fill="#b45309"/>
+                </svg>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================
+         2. 상단 HUD (진행 바, 맞힌 개수, 장비 레벨)
+         ===================================== -->
+    <header id="hud" class="relative z-20 hidden w-full px-3 pt-3 md:px-6 md:pt-4">
+        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2 bg-white/90 backdrop-blur-md border-4 border-amber-300 rounded-3xl px-4 py-2 shadow-lg">
+            <!-- 스테이지 진행 -->
+            <div class="flex items-center gap-3">
+                <div class="text-lg md:text-2xl text-sky-700 whitespace-nowrap">
+                    🚩 <span id="progressText">1 / 12</span>
+                </div>
+                <div class="w-24 sm:w-36 h-4 bg-sky-100 rounded-full overflow-hidden border-2 border-sky-300">
+                    <div id="progressBar" class="h-full bg-gradient-to-r from-emerald-400 to-sky-500 transition-all duration-300" style="width: 0%;"></div>
+                </div>
+            </div>
+
+            <!-- 맞힌 개수 -->
+            <div class="text-lg md:text-2xl text-emerald-700 whitespace-nowrap">
+                ⭕ <span id="correctCountText">0</span>개 정답
+            </div>
+
+            <!-- 4가지 장비 레벨 아이콘 -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <div class="flex items-center gap-1 bg-amber-50 border-2 border-amber-300 rounded-2xl px-2 py-0.5 text-sm sm:text-base" title="투구">
+                    <span>⛑️</span><span id="hudHelmet" class="text-amber-700 font-bold">0</span>
+                </div>
+                <div class="flex items-center gap-1 bg-amber-50 border-2 border-amber-300 rounded-2xl px-2 py-0.5 text-sm sm:text-base" title="갑옷">
+                    <span>🛡️</span><span id="hudArmor" class="text-amber-700 font-bold">0</span>
+                </div>
+                <div class="flex items-center gap-1 bg-amber-50 border-2 border-amber-300 rounded-2xl px-2 py-0.5 text-sm sm:text-base" title="무기">
+                    <span>⚔️</span><span id="hudWeapon" class="text-amber-700 font-bold">0</span>
+                </div>
+                <div class="flex items-center gap-1 bg-amber-50 border-2 border-amber-300 rounded-2xl px-2 py-0.5 text-sm sm:text-base" title="신발">
+                    <span>👢</span><span id="hudBoots" class="text-amber-700 font-bold">0</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 소리 켜기/끄기 버튼 (항상 우측 상단) -->
+    <button id="soundToggleBtn" class="fixed top-3 right-3 z-40 w-12 h-12 rounded-full bg-white/90 border-4 border-amber-300 shadow-lg flex items-center justify-center text-2xl cursor-pointer hover:scale-105 transition" title="소리 켜기/끄기">
+        🔊
+    </button>
+
+    <!-- =====================================
+         3. 메인 게임 화면 (캐릭터 + 문제 카드)
+         ===================================== -->
+    <main id="gameArea" class="relative z-10 hidden flex-1 w-full max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between px-4 pb-6 md:pb-12 pt-2 gap-4">
+
+        <!-- 왼쪽/상단: 용사 캐릭터 영역 -->
+        <div class="relative flex flex-col items-center justify-end w-full md:w-5/12 h-56 sm:h-64 md:h-80 mt-auto">
+            <!-- 업그레이드 축하 배너 -->
+            <div id="upgradeBanner" class="hidden absolute -top-2 left-1/2 -translate-x-1/2 bg-gradient-to-r from-amber-400 to-orange-500 text-white text-xl md:text-2xl px-5 py-2 rounded-full border-4 border-white shadow-xl whitespace-nowrap z-30">
+                ✨ 장비 업그레이드!
+            </div>
+
+            <!-- 반짝이 효과 레이어 -->
+            <div id="sparkleLayer" class="absolute inset-0 pointer-events-none z-20"></div>
+
+            <!-- 용사 SVG 컨테이너 -->
+            <div id="heroWrapper" class="hero-container w-52 h-56 sm:w-64 sm:h-64 md:w-72 md:h-72 flex items-end justify-center drop-shadow-xl">
+                <!-- JavaScript에서 renderHeroSVG()로 동적 렌더링 -->
+            </div>
+        </div>
+
+        <!-- 오른쪽/하단: 문제 출제 카드 -->
+        <div class="w-full md:w-7/12 flex flex-col items-center justify-center">
+            <!-- 걷는 중 안내 말풍선 -->
+            <div id="walkingMessage" class="hidden bg-white/90 border-4 border-sky-300 rounded-3xl px-8 py-5 text-2xl md:text-3xl text-sky-700 shadow-xl animate-bounce">
+                🚶 다음 문제를 찾으러 가는 중...
+            </div>
+
+            <!-- 문제 카드 -->
+            <div id="quizCard" class="hidden w-full max-w-lg bg-white/95 backdrop-blur-sm border-8 border-amber-300 rounded-[36px] p-5 sm:p-7 shadow-2xl text-center">
+                <div class="flex justify-center items-center gap-2 mb-2">
+                    <span id="questionTypeBadge" class="inline-block bg-sky-100 text-sky-700 border-2 border-sky-300 px-4 py-1 rounded-full text-lg md:text-xl">
+                        덧셈 문제
+                    </span>
+                </div>
+
+                <!-- 수식 -->
+                <div id="questionText" class="text-5xl sm:text-6xl md:text-7xl text-gray-800 my-4 tracking-wide">
+                    27 + 15 = ?
+                </div>
+
+                <!-- 피드백 메시지 -->
+                <div id="feedbackText" class="min-h-[2.2rem] text-xl sm:text-2xl mb-4 text-emerald-600">
+                    알맞은 답을 골라 보세요!
+                </div>
+
+                <!-- 3지선다 버튼 -->
+                <div id="choicesContainer" class="grid grid-cols-3 gap-3 sm:gap-4">
+                    <button class="choice-btn game-btn bg-gradient-to-b from-sky-400 to-blue-600 text-white text-3xl sm:text-4xl py-4 sm:py-5 rounded-3xl border-4 border-white cursor-pointer" data-idx="0">42</button>
+                    <button class="choice-btn game-btn bg-gradient-to-b from-sky-400 to-blue-600 text-white text-3xl sm:text-4xl py-4 sm:py-5 rounded-3xl border-4 border-white cursor-pointer" data-idx="1">32</button>
+                    <button class="choice-btn game-btn bg-gradient-to-b from-sky-400 to-blue-600 text-white text-3xl sm:text-4xl py-4 sm:py-5 rounded-3xl border-4 border-white cursor-pointer" data-idx="2">45</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- =====================================
+         4. 시작 화면 오버레이
+         ===================================== -->
+    <section id="startScreen" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-sky-900/35 backdrop-blur-sm">
+        <div class="bg-white/95 border-8 border-amber-400 rounded-[40px] p-6 sm:p-8 max-w-xl w-full text-center shadow-2xl">
+            <h1 class="text-4xl sm:text-5xl md:text-6xl text-amber-500 drop-shadow-sm mb-2">
+                수학 용사의 모험 ⚔️
+            </h1>
+            <p class="text-lg sm:text-2xl text-gray-600 mb-5">
+                덧셈, 뺄셈, 곱셈을 풀고<br class="sm:hidden"> 전설의 황금 용사로 변신해 보세요!
+            </p>
+
+            <!-- 문제 수 선택 -->
+            <div class="bg-amber-50 border-4 border-amber-200 rounded-3xl p-4 mb-6">
+                <div class="text-xl sm:text-2xl text-amber-800 mb-3">문제 개수를 골라 주세요</div>
+                <div class="flex justify-center gap-3">
+                    <button class="stage-select-btn game-btn bg-white border-4 border-amber-300 text-amber-700 text-xl sm:text-2xl px-5 py-2.5 rounded-2xl cursor-pointer" data-count="10">10문제</button>
+                    <button class="stage-select-btn active game-btn bg-white border-4 border-amber-300 text-amber-700 text-xl sm:text-2xl px-5 py-2.5 rounded-2xl cursor-pointer" data-count="12">12문제</button>
+                    <button class="stage-select-btn game-btn bg-white border-4 border-amber-300 text-amber-700 text-xl sm:text-2xl px-5 py-2.5 rounded-2xl cursor-pointer" data-count="15">15문제</button>
+                </div>
+            </div>
+
+            <!-- 간단한 게임 안내 -->
+            <div class="flex justify-center gap-4 text-base sm:text-lg text-sky-800 mb-6 flex-wrap">
+                <span class="bg-sky-100 px-3 py-1 rounded-full">⛑️ 투구</span>
+                <span class="bg-sky-100 px-3 py-1 rounded-full">🛡️ 갑옷</span>
+                <span class="bg-sky-100 px-3 py-1 rounded-full">⚔️ 무기</span>
+                <span class="bg-sky-100 px-3 py-1 rounded-full">👢 신발</span>
+            </div>
+
+            <button id="startBtn" class="start-btn game-btn bg-gradient-to-b from-emerald-400 to-emerald-600 text-white text-3xl sm:text-4xl px-12 py-4 rounded-full border-4 border-white cursor-pointer">
+                모험 출발!
+            </button>
+        </div>
+    </section>
+
+    <!-- =====================================
+         5. 결과 화면 오버레이 (학습 성과 시각화)
+         ===================================== -->
+    <section id="resultScreen" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-sky-900/50 backdrop-blur-sm">
+        <div class="bg-white border-8 border-amber-400 rounded-[40px] p-6 sm:p-8 max-w-2xl w-full text-center shadow-2xl max-h-[95vh] overflow-y-auto">
+            <h2 class="text-4xl sm:text-5xl text-amber-500 mb-1">🎉 모험 완료!</h2>
+            <div id="rankBadge" class="inline-block bg-gradient-to-r from-amber-400 to-orange-500 text-white text-2xl sm:text-3xl px-6 py-1.5 rounded-full border-4 border-white shadow-md mb-4">
+                전설의 수학 왕
+            </div>
+
+            <!-- 최종 완성된 전사 큰 모습 -->
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-6 mb-6">
+                <div id="resultHeroWrapper" class="w-48 h-52 sm:w-56 sm:h-60 bg-gradient-to-b from-sky-200 to-emerald-100 border-4 border-amber-300 rounded-3xl flex items-end justify-center p-2 shadow-inner">
+                    <!-- 최종 SVG 렌더링 -->
+                </div>
+
+                <!-- 학습 성과 요약 카드 -->
+                <div class="flex-1 w-full bg-amber-50 border-4 border-amber-200 rounded-3xl p-4 text-left space-y-3">
+                    <div class="flex justify-between items-center text-xl sm:text-2xl text-gray-700">
+                        <span>맞힌 문제</span>
+                        <span id="resultScoreText" class="text-emerald-600">12 / 12</span>
+                    </div>
+                    <div class="flex justify-between items-center text-xl sm:text-2xl text-gray-700">
+                        <span>장비 총 레벨</span>
+                        <span id="resultEquipText" class="text-amber-600">12 / 12</span>
+                    </div>
+                    <hr class="border-amber-200 border-2">
+                    <div class="grid grid-cols-2 gap-2 text-base sm:text-lg text-gray-700">
+                        <div class="bg-white rounded-xl p-2 border-2 border-amber-200 flex items-center justify-between">
+                            <span>⛑️ 투구</span><span id="resHelmet" class="text-amber-600">Lv.3</span>
+                        </div>
+                        <div class="bg-white rounded-xl p-2 border-2 border-amber-200 flex items-center justify-between">
+                            <span>🛡️ 갑옷</span><span id="resArmor" class="text-amber-600">Lv.3</span>
+                        </div>
+                        <div class="bg-white rounded-xl p-2 border-2 border-amber-200 flex items-center justify-between">
+                            <span>⚔️ 무기</span><span id="resWeapon" class="text-amber-600">Lv.3</span>
+                        </div>
+                        <div class="bg-white rounded-xl p-2 border-2 border-amber-200 flex items-center justify-between">
+                            <span>👢 신발</span><span id="resBoots" class="text-amber-600">Lv.3</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button id="restartBtn" class="start-btn game-btn bg-gradient-to-b from-pink-400 to-rose-600 text-white text-3xl px-12 py-3.5 rounded-full border-4 border-white cursor-pointer" style="box-shadow: 0 8px 0 #be123c, 0 12px 24px rgba(0,0,0,0.2);">
+                다시 하기
+            </button>
+        </div>
+    </section>
+
+    <script>
+        // ==========================================
+        // 1. Web Audio API 효과음 시스템
+        // ==========================================
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playClickSound() {
+            if (!soundEnabled || !audioCtx) return;
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(600, now);
+            osc.frequency.exponentialRampToValueAtTime(420, now + 0.06);
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.07);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.07);
+        }
+
+        function playCorrectFanfare() {
+            if (!soundEnabled || !audioCtx) return;
+            const notes = [523.25, 659.25, 783.99, 1046.5]; // 도-미-솔-높은도
+            notes.forEach((freq, idx) => {
+                const start = audioCtx.currentTime + idx * 0.09;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, start);
+                gain.gain.setValueAtTime(0.22, start);
+                gain.gain.exponentialRampToValueAtTime(0.01, start + 0.28);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(start);
+                osc.stop(start + 0.28);
+            });
+        }
+
+        function playWrongSound() {
+            if (!soundEnabled || !audioCtx) return;
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(260, now);
+            osc.frequency.linearRampToValueAtTime(180, now + 0.25);
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.28);
+        }
+
+        function playVictorySound() {
+            if (!soundEnabled || !audioCtx) return;
+            const notes = [523.25, 659.25, 783.99, 659.25, 783.99, 1046.5];
+            const times = [0, 0.1, 0.2, 0.32, 0.44, 0.58];
+            notes.forEach((freq, i) => {
+                const start = audioCtx.currentTime + times[i];
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, start);
+                gain.gain.setValueAtTime(0.25, start);
+                gain.gain.exponentialRampToValueAtTime(0.01, start + 0.35);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(start);
+                osc.stop(start + 0.35);
+            });
+        }
+
+        document.getElementById('soundToggleBtn').addEventListener('click', () => {
+            initAudio();
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundToggleBtn').textContent = soundEnabled ? '🔊' : '🔇';
+        });
+
+        // ==========================================
+        // 2. 게임 상태 변수
+        // ==========================================
+        let totalQuestions = 12;
+        let currentIndex = 0;
+        let correctCount = 0;
+        let currentQuestion = null;
+        let isAnswering = false;
+
+        // 4가지 장비 레벨 (0 ~ 3단계)
+        let equip = {
+            helmet: 0,
+            armor: 0,
+            weapon: 0,
+            boots: 0
+        };
+
+        const equipNames = {
+            helmet: {
+                part: '투구',
+                levels: ['맨머리', '가죽 두건', '은빛 기사 투구', '황금 날개 투구']
+            },
+            armor: {
+                part: '갑옷',
+                levels: ['허름한 천 옷', '가죽 조끼', '강철 판금 갑옷', '황금 망토 갑옷']
+            },
+            weapon: {
+                part: '무기',
+                levels: ['나무 막대기', '철 검', '은빛 대검', '불꽃 황금 검']
+            },
+            boots: {
+                part: '신발',
+                levels: ['짚신', '가죽 부츠', '철갑 장화', '황금 날개 부츠']
+            }
+        };
+
+        // ==========================================
+        // 3. DOM 요소 캐시
+        // ==========================================
+        const worldEl = document.getElementById('world');
+        const hudEl = document.getElementById('hud');
+        const gameAreaEl = document.getElementById('gameArea');
+        const startScreen = document.getElementById('startScreen');
+        const resultScreen = document.getElementById('resultScreen');
+
+        const progressText = document.getElementById('progressText');
+        const progressBar = document.getElementById('progressBar');
+        const correctCountText = document.getElementById('correctCountText');
+        const hudHelmet = document.getElementById('hudHelmet');
+        const hudArmor = document.getElementById('hudArmor');
+        const hudWeapon = document.getElementById('hudWeapon');
+        const hudBoots = document.getElementById('hudBoots');
+
+        const heroWrapper = document.getElementById('heroWrapper');
+        const resultHeroWrapper = document.getElementById('resultHeroWrapper');
+        const upgradeBanner = document.getElementById('upgradeBanner');
+        const sparkleLayer = document.getElementById('sparkleLayer');
+
+        const walkingMessage = document.getElementById('walkingMessage');
+        const quizCard = document.getElementById('quizCard');
+        const questionTypeBadge = document.getElementById('questionTypeBadge');
+        const questionText = document.getElementById('questionText');
+        const feedbackText = document.getElementById('feedbackText');
+        const choiceButtons = document.querySelectorAll('.choice-btn');
+
+        // ==========================================
+        // 4. 초등학교 2학년 수학 문제 생성기
+        // ==========================================
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function generateQuestion() {
+            const typeRoll = randInt(0, 2); // 0: 덧셈, 1: 뺄셈, 2: 곱셈
+            let a, b, answer, text, typeName, badgeClass;
+
+            if (typeRoll === 0) {
+                // 두 자리 수 + 두 자리 수 (받아올림 포함/미포함 자연스럽게 출제)
+                a = randInt(12, 58);
+                b = randInt(11, 41);
+                answer = a + b;
+                text = `${a} + ${b} = ?`;
+                typeName = '➕ 덧셈 문제';
+                badgeClass = 'bg-sky-100 text-sky-700 border-sky-300';
+            } else if (typeRoll === 1) {
+                // 두 자리 수 - 두 자리 수 (받아내림 포함/미포함)
+                a = randInt(32, 95);
+                b = randInt(11, a - 10);
+                answer = a - b;
+                text = `${a} - ${b} = ?`;
+                typeName = '➖ 뺄셈 문제';
+                badgeClass = 'bg-rose-100 text-rose-700 border-rose-300';
+            } else {
+                // 구구단 2~9단
+                a = randInt(2, 9);
+                b = randInt(2, 9);
+                answer = a * b;
+                text = `${a} × ${b} = ?`;
+                typeName = '✖️ 곱셈 문제';
+                badgeClass = 'bg-purple-100 text-purple-700 border-purple-300';
+            }
+
+            // 그럴듯한 오답 2개 생성
+            const choicesSet = new Set([answer]);
+            const candidates = [
+                answer + 1, answer - 1,
+                answer + 2, answer - 2,
+                answer + 10, answer - 10
+            ];
+            if (typeRoll === 2) {
+                candidates.push(a * (b + 1), a * Math.max(1, b - 1));
+            }
+
+            // 후보군 섞기
+            for (let i = candidates.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+            }
+
+            for (const c of candidates) {
+                if (choicesSet.size >= 3) break;
+                if (c > 0 && c !== answer) {
+                    choicesSet.add(c);
+                }
+            }
+
+            // 혹시 3개가 안 찼을 경우 보충
+            let fallback = answer + 3;
+            while (choicesSet.size < 3) {
+                choicesSet.add(fallback++);
+            }
+
+            const choices = Array.from(choicesSet);
+            // 보기 3개 셔플
+            for (let i = choices.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [choices[i], choices[j]] = [choices[j], choices[i]];
+            }
+
+            return { text, answer, choices, typeName, badgeClass };
+        }
+
+        // ==========================================
+        // 5. SVG 용사 캐릭터 동적 렌더러
+        // ==========================================
+        function getHeroSVG(e) {
+            const totalLv = e.helmet + e.armor + e.weapon + e.boots;
+
+            // 총 레벨이 높을수록 뒤에 황금 아우라 추가
+            const auraSVG = totalLv >= 10 ? `
+                <circle cx="110" cy="115" r="88" fill="url(#goldAura)" opacity="0.75"/>
+                <circle cx="110" cy="115" r="76" fill="none" stroke="#fde047" stroke-width="3" stroke-dasharray="10 8" opacity="0.8"/>
+            ` : totalLv >= 6 ? `
+                <circle cx="110" cy="115" r="78" fill="url(#blueAura)" opacity="0.5"/>
+            ` : '';
+
+            // 1) 망토 (갑옷 3단계일 때 등 뒤에 펄럭이는 붉은 왕실 망토)
+            const capeSVG = e.armor === 3 ? `
+                <path d="M72,102 Q40,145 32,195 L138,195 Q128,145 120,102 Z" fill="#dc2626" stroke="#991b1b" stroke-width="3"/>
+                <path d="M76,102 Q50,142 46,188 L128,188 Q120,142 116,102 Z" fill="#ef4444"/>
+            ` : '';
+
+            // 2) 신발 (0: 짚신, 1: 가죽 부츠, 2: 철갑 장화, 3: 황금 날개 부츠)
+            let bootsSVG = '';
+            if (e.boots === 0) {
+                bootsSVG = `
+                    <ellipse cx="90" cy="198" rx="14" ry="8" fill="#d6d3d1" stroke="#78716c" stroke-width="2.5"/>
+                    <ellipse cx="128" cy="198" rx="14" ry="8" fill="#d6d3d1" stroke="#78716c" stroke-width="2.5"/>
+                `;
+            } else if (e.boots === 1) {
+                bootsSVG = `
+                    <path d="M77,178 L101,178 L104,202 L75,202 Z" fill="#92400e" stroke="#451a03" stroke-width="2.5"/>
+                    <path d="M115,178 L139,178 L143,202 L113,202 Z" fill="#92400e" stroke="#451a03" stroke-width="2.5"/>
+                `;
+            } else if (e.boots === 2) {
+                bootsSVG = `
+                    <path d="M75,172 L102,172 L107,204 L73,204 Z" fill="#94a3b8" stroke="#334155" stroke-width="3"/>
+                    <rect x="75" y="172" width="27" height="7" fill="#e2e8f0" stroke="#334155" stroke-width="2"/>
+                    <path d="M114,172 L141,172 L146,204 L112,204 Z" fill="#94a3b8" stroke="#334155" stroke-width="3"/>
+                    <rect x="114" y="172" width="27" height="7" fill="#e2e8f0" stroke="#334155" stroke-width="2"/>
+                `;
+            } else {
+                bootsSVG = `
+                    <!-- 왼쪽 황금 날개 -->
+                    <path d="M74,185 L54,172 L60,185 L50,192 L74,195 Z" fill="#fef08a" stroke="#ca8a04" stroke-width="2"/>
+                    <path d="M75,170 L103,170 L108,205 L73,205 Z" fill="#fbbf24" stroke="#92400e" stroke-width="3"/>
+                    <rect x="75" y="170" width="28" height="8" fill="#fef08a" stroke="#92400e" stroke-width="2"/>
+                    <!-- 오른쪽 황금 날개 -->
+                    <path d="M142,185 L162,172 L156,185 L166,192 L142,195 Z" fill="#fef08a" stroke="#ca8a04" stroke-width="2"/>
+                    <path d="M113,170 L141,170 L146,205 L111,205 Z" fill="#fbbf24" stroke="#92400e" stroke-width="3"/>
+                    <rect x="113" y="170" width="28" height="8" fill="#fef08a" stroke="#92400e" stroke-width="2"/>
+                `;
+            }
+
+            // 3) 갑옷/몸통 (0: 누더기 천 옷, 1: 가죽 조끼, 2: 강철 판금, 3: 황금 갑옷)
+            let armorSVG = '';
+            if (e.armor === 0) {
+                armorSVG = `
+                    <path d="M76,108 L142,108 L146,168 L130,162 L120,170 L108,160 L96,170 L72,165 Z" fill="#a8a29e" stroke="#57534e" stroke-width="3"/>
+                    <!-- 누더기 기운 자국 -->
+                    <rect x="88" y="128" width="16" height="14" rx="2" fill="#78716c"/>
+                    <line x1="88" y1="135" x2="104" y2="135" stroke="#d6d3d1" stroke-width="2"/>
+                `;
+            } else if (e.armor === 1) {
+                armorSVG = `
+                    <rect x="74" y="106" width="68" height="62" rx="10" fill="#d97706" stroke="#78350f" stroke-width="3"/>
+                    <path d="M84,106 L108,140 L132,106" fill="none" stroke="#fef3c7" stroke-width="5"/>
+                    <rect x="74" y="146" width="68" height="10" fill="#78350f"/>
+                    <rect x="101" y="144" width="14" height="14" rx="3" fill="#fbbf24" stroke="#78350f" stroke-width="2"/>
+                `;
+            } else if (e.armor === 2) {
+                armorSVG = `
+                    <path d="M70,104 L146,104 L150,168 L108,176 L66,168 Z" fill="#cbd5e1" stroke="#334155" stroke-width="3"/>
+                    <path d="M78,104 L138,104 L134,150 L108,162 L82,150 Z" fill="#94a3b8"/>
+                    <!-- 어깨 보호대 -->
+                    <circle cx="72" cy="112" r="14" fill="#e2e8f0" stroke="#334155" stroke-width="3"/>
+                    <circle cx="144" cy="112" r="14" fill="#e2e8f0" stroke="#334155" stroke-width="3"/>
+                    <circle cx="108" cy="128" r="10" fill="#38bdf8" stroke="#0369a1" stroke-width="2.5"/>
+                `;
+            } else {
+                armorSVG = `
+                    <path d="M68,102 L148,102 L152,168 L108,180 L64,168 Z" fill="#fbbf24" stroke="#92400e" stroke-width="3.5"/>
+                    <path d="M78,102 L138,102 L134,148 L108,164 L82,148 Z" fill="#fde047"/>
+                    <!-- 화려한 황금 어깨 보호대 -->
+                    <path d="M52,110 Q66,90 84,108 L78,128 Q58,128 52,110 Z" fill="#fbbf24" stroke="#92400e" stroke-width="3"/>
+                    <path d="M164,110 Q150,90 132,108 L138,128 Q158,128 164,110 Z" fill="#fbbf24" stroke="#92400e" stroke-width="3"/>
+                    <!-- 가슴 보석 -->
+                    <polygon points="108,114 120,128 108,144 96,128" fill="#ef4444" stroke="#991b1b" stroke-width="2.5"/>
+                    <circle cx="105" cy="124" r="3" fill="#fecaca"/>
+                `;
+            }
+
+            // 4) 투구 (0: 맨머리, 1: 가죽 두건, 2: 은빛 기사 투구, 3: 황금 날개 왕관 투구)
+            let helmetSVG = '';
+            if (e.helmet === 0) {
+                helmetSVG = `
+                    <!-- 기본 머리카락 -->
+                    <path d="M70,68 Q75,32 108,32 Q142,32 146,68 Q132,52 108,58 Q85,52 70,68 Z" fill="#78350f" stroke="#451a03" stroke-width="3"/>
+                `;
+            } else if (e.helmet === 1) {
+                helmetSVG = `
+                    <path d="M68,72 Q68,30 108,30 Q148,30 148,72 Z" fill="#b45309" stroke="#451a03" stroke-width="3"/>
+                    <path d="M68,62 Q108,52 148,62 L148,70 Q108,60 68,70 Z" fill="#fde68a" stroke="#78350f" stroke-width="2"/>
+                `;
+            } else if (e.helmet === 2) {
+                helmetSVG = `
+                    <!-- 빨간 깃털 장식 -->
+                    <path d="M108,32 Q122,4 146,16 Q130,30 108,36 Z" fill="#ef4444" stroke="#991b1b" stroke-width="2.5"/>
+                    <!-- 은빛 투구 본체 -->
+                    <path d="M66,74 Q66,26 108,26 Q150,26 150,74 Z" fill="#cbd5e1" stroke="#334155" stroke-width="3.5"/>
+                    <rect x="70" y="60" width="76" height="12" rx="4" fill="#64748b" stroke="#334155" stroke-width="2"/>
+                    <rect x="104" y="26" width="8" height="44" fill="#e2e8f0"/>
+                `;
+            } else {
+                helmetSVG = `
+                    <!-- 왼쪽/오른쪽 황금 날개 -->
+                    <path d="M66,56 L36,28 L48,54 L34,58 L64,68 Z" fill="#fef08a" stroke="#ca8a04" stroke-width="2.5"/>
+                    <path d="M150,56 L180,28 L168,54 L182,58 L152,68 Z" fill="#fef08a" stroke="#ca8a04" stroke-width="2.5"/>
+                    <!-- 황금 투구 본체 -->
+                    <path d="M65,74 Q65,26 108,26 Q151,26 151,74 Z" fill="#fbbf24" stroke="#92400e" stroke-width="3.5"/>
+                    <!-- 왕관 뿔 -->
+                    <polygon points="82,34 90,12 100,28 108,6 116,28 126,12 134,34" fill="#fde047" stroke="#b45309" stroke-width="2.5"/>
+                    <!-- 이마 보석 -->
+                    <circle cx="108" cy="54" r="7" fill="#38bdf8" stroke="#0369a1" stroke-width="2"/>
+                `;
+            }
+
+            // 5) 무기 (0: 나무 막대기, 1: 철 검, 2: 빛나는 은빛 대검, 3: 불꽃 황금 검)
+            let weaponSVG = '';
+            if (e.weapon === 0) {
+                weaponSVG = `
+                    <g transform="translate(152, 132) rotate(22)">
+                        <rect x="-5" y="-58" width="10" height="72" rx="4" fill="#92400e" stroke="#451a03" stroke-width="2.5"/>
+                        <path d="M-5,-26 L-14,-36" stroke="#78350f" stroke-width="4" stroke-linecap="round"/>
+                    </g>
+                `;
+            } else if (e.weapon === 1) {
+                weaponSVG = `
+                    <g transform="translate(154, 130) rotate(20)">
+                        <!-- 칼날 -->
+                        <polygon points="-7,-75 0,-88 7,-75 7,0 -7,0" fill="#cbd5e1" stroke="#334155" stroke-width="2.5"/>
+                        <!-- 손잡이 막대 -->
+                        <rect x="-18" y="-2" width="36" height="8" rx="3" fill="#64748b" stroke="#1e293b" stroke-width="2"/>
+                        <rect x="-5" y="6" width="10" height="22" rx="2" fill="#78350f" stroke="#451a03" stroke-width="2"/>
+                    </g>
+                `;
+            } else if (e.weapon === 2) {
+                weaponSVG = `
+                    <g transform="translate(156, 128) rotate(20)">
+                        <!-- 빛나는 은빛 대검 -->
+                        <polygon points="-11,-90 0,-108 11,-90 11,0 -11,0" fill="#e0f2fe" stroke="#0284c7" stroke-width="3"/>
+                        <line x1="0" y1="-98" x2="0" y2="-4" stroke="#38bdf8" stroke-width="4"/>
+                        <rect x="-24" y="-4" width="48" height="10" rx="4" fill="#94a3b8" stroke="#1e293b" stroke-width="2.5"/>
+                        <circle cx="0" cy="1" r="6" fill="#38bdf8" stroke="#0369a1" stroke-width="2"/>
+                        <rect x="-6" y="6" width="12" height="24" rx="2" fill="#1e3a8a"/>
+                    </g>
+                `;
+            } else {
+                weaponSVG = `
+                    <g transform="translate(158, 126) rotate(22)">
+                        <!-- 불꽃 오라 -->
+                        <path d="M0,-122 Q22,-80 18,-40 Q24,-10 0,-2 Q-24,-10 -18,-40 Q-22,-80 0,-122 Z" fill="#f97316" opacity="0.75"/>
+                        <path d="M0,-112 Q14,-75 12,-35 L-12,-35 Q-14,-75 0,-112 Z" fill="#fde047" opacity="0.85"/>
+                        <!-- 황금 대검 칼날 -->
+                        <polygon points="-12,-96 0,-116 12,-96 12,0 -12,0" fill="#fef08a" stroke="#b45309" stroke-width="3"/>
+                        <line x1="0" y1="-106" x2="0" y2="-4" stroke="#f59e0b" stroke-width="4"/>
+                        <!-- 화려한 코등이 -->
+                        <path d="M-28,-4 L0,-14 L28,-4 L22,8 L-22,8 Z" fill="#fbbf24" stroke="#92400e" stroke-width="2.5"/>
+                        <circle cx="0" cy="-2" r="7" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
+                        <rect x="-6" y="8" width="12" height="24" rx="3" fill="#78350f"/>
+                    </g>
+                `;
+            }
+
+            return `
+            <svg viewBox="0 0 220 220" class="w-full h-full overflow-visible">
+                <defs>
+                    <radialGradient id="goldAura" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stop-color="#fef08a" stop-opacity="0.9"/>
+                        <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+                    </radialGradient>
+                    <radialGradient id="blueAura" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stop-color="#bae6fd" stop-opacity="0.9"/>
+                        <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+                    </radialGradient>
+                </defs>
+
+                ${auraSVG}
+                ${capeSVG}
+
+                <!-- 다리 -->
+                <rect x="82" y="162" width="16" height="22" fill="#fed7aa" stroke="#78350f" stroke-width="2.5"/>
+                <rect x="118" y="162" width="16" height="22" fill="#fed7aa" stroke="#78350f" stroke-width="2.5"/>
+
+                ${bootsSVG}
+                ${armorSVG}
+
+                <!-- 왼팔 -->
+                <rect x="58" y="114" width="18" height="36" rx="8" fill="#fed7aa" stroke="#78350f" stroke-width="2.5" transform="rotate(15 67 132)"/>
+                <!-- 오른팔 (무기 쥔 손) -->
+                <rect x="140" y="114" width="18" height="36" rx="8" fill="#fed7aa" stroke="#78350f" stroke-width="2.5" transform="rotate(-25 149 132)"/>
+
+                <!-- 얼굴 -->
+                <circle cx="108" cy="74" r="34" fill="#fde68a" stroke="#92400e" stroke-width="3"/>
+                <circle cx="108" cy="74" r="32" fill="#fed7aa"/>
+                <!-- 볼터치 -->
+                <ellipse cx="86" cy="84" rx="7" ry="4" fill="#fda4af" opacity="0.7"/>
+                <ellipse cx="130" cy="84" rx="7" ry="4" fill="#fda4af" opacity="0.7"/>
+                <!-- 반짝이는 눈 -->
+                <circle cx="94" cy="74" r="5.5" fill="#1e293b"/>
+                <circle cx="96" cy="72" r="2" fill="#ffffff"/>
+                <circle cx="122" cy="74" r="5.5" fill="#1e293b"/>
+                <circle cx="124" cy="72" r="2" fill="#ffffff"/>
+                <!-- 씩씩한 미소 -->
+                <path d="M98,87 Q108,96 118,87" fill="none" stroke="#78350f" stroke-width="3" stroke-linecap="round"/>
+
+                ${helmetSVG}
+                ${weaponSVG}
+            </svg>
+            `;
+        }
+
+        function renderHero() {
+            heroWrapper.innerHTML = getHeroSVG(equip);
+            hudHelmet.textContent = equip.helmet;
+            hudArmor.textContent = equip.armor;
+            hudWeapon.textContent = equip.weapon;
+            hudBoots.textContent = equip.boots;
+        }
+
+        // 반짝이 파티클 연출
+        function spawnSparkles() {
+            sparkleLayer.innerHTML = '';
+            const emojis = ['✨', '⭐', '🌟', '💫'];
+            for (let i = 0; i < 8; i++) {
+                const el = document.createElement('div');
+                el.textContent = emojis[i % emojis.length];
+                el.style.position = 'absolute';
+                el.style.fontSize = `${randInt(24, 38)}px`;
+                el.style.left = `${randInt(10, 85)}%`;
+                el.style.top = `${randInt(5, 75)}%`;
+                el.style.animation = `sparkleSpin 0.9s ease-out ${i * 0.06}s forwards`;
+                sparkleLayer.appendChild(el);
+            }
+        }
+
+        function showUpgradeBanner(text) {
+            upgradeBanner.textContent = text;
+            upgradeBanner.classList.remove('hidden', 'float-banner');
+            void upgradeBanner.offsetWidth; // 리플로우로 애니메이션 재시작
+            upgradeBanner.classList.add('float-banner');
+        }
+
+        // ==========================================
+        // 6. 게임 진행 흐름 제어
+        // ==========================================
+        document.querySelectorAll('.stage-select-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                initAudio();
+                playClickSound();
+                document.querySelectorAll('.stage-select-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                totalQuestions = parseInt(btn.dataset.count, 10);
+            });
+        });
+
+        document.getElementById('startBtn').addEventListener('click', () => {
+            initAudio();
+            playClickSound();
+            startGame();
+        });
+
+        document.getElementById('restartBtn').addEventListener('click', () => {
+            initAudio();
+            playClickSound();
+            resultScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+        });
+
+        function startGame() {
+            currentIndex = 0;
+            correctCount = 0;
+            equip = { helmet: 0, armor: 0, weapon: 0, boots: 0 };
+
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            hudEl.classList.remove('hidden');
+            gameAreaEl.classList.remove('hidden');
+
+            renderHero();
+            updateHUD();
+            walkToNextQuestion();
+        }
+
+        function updateHUD() {
+            const displayIdx = Math.min(currentIndex + 1, totalQuestions);
+            progressText.textContent = `${displayIdx} / ${totalQuestions}`;
+            const pct = (currentIndex / totalQuestions) * 100;
+            progressBar.style.width = `${pct}%`;
+            correctCountText.textContent = correctCount;
+        }
+
+        function walkToNextQuestion() {
+            if (currentIndex >= totalQuestions) {
+                showResultScreen();
+                return;
+            }
+
+            isAnswering = false;
+            quizCard.classList.add('hidden');
+            walkingMessage.classList.remove('hidden');
+            worldEl.classList.remove('idle', 'upgrading');
+            worldEl.classList.add('walking');
+            updateHUD();
+
+            setTimeout(() => {
+                worldEl.classList.remove('walking');
+                worldEl.classList.add('idle');
+                walkingMessage.classList.add('hidden');
+                presentQuestion();
+            }, 950);
+        }
+
+        function presentQuestion() {
+            currentQuestion = generateQuestion();
+            questionTypeBadge.textContent = currentQuestion.typeName;
+            questionTypeBadge.className = `inline-block border-2 px-4 py-1 rounded-full text-lg md:text-xl ${currentQuestion.badgeClass}`;
+            questionText.textContent = currentQuestion.text;
+            feedbackText.textContent = '알맞은 답을 골라 보세요!';
+            feedbackText.className = 'min-h-[2.2rem] text-xl sm:text-2xl mb-4 text-gray-600';
+
+            choiceButtons.forEach((btn, i) => {
+                btn.textContent = currentQuestion.choices[i];
+                btn.classList.remove('choice-correct', 'choice-wrong');
+                btn.disabled = false;
+            });
+
+            quizCard.classList.remove('hidden');
+            isAnswering = true;
+        }
+
+        function upgradeRandomEquipment() {
+            const available = Object.keys(equip).filter(k => equip[k] < 3);
+            if (available.length === 0) {
+                showUpgradeBanner('🎉 모든 장비 최고 레벨 달성!');
+                return;
+            }
+            const chosenKey = available[Math.floor(Math.random() * available.length)];
+            equip[chosenKey] += 1;
+            const newLv = equip[chosenKey];
+            const partName = equipNames[chosenKey].part;
+            const itemName = equipNames[chosenKey].levels[newLv];
+
+            renderHero();
+            spawnSparkles();
+            worldEl.classList.remove('upgrading');
+            void worldEl.offsetWidth;
+            worldEl.classList.add('upgrading');
+
+            showUpgradeBanner(`✨ ${partName} 업그레이드! (${itemName})`);
+        }
+
+        choiceButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (!isAnswering) return;
+                initAudio();
+                isAnswering = false;
+
+                const selectedValue = parseInt(btn.textContent, 10);
+                const isCorrect = selectedValue === currentQuestion.answer;
+
+                choiceButtons.forEach(b => b.disabled = true);
+
+                if (isCorrect) {
+                    btn.classList.add('choice-correct');
+                    correctCount += 1;
+                    playCorrectFanfare();
+                    feedbackText.textContent = '정답이에요! 정말 대단해요! 🎉';
+                    feedbackText.className = 'min-h-[2.2rem] text-xl sm:text-2xl mb-4 text-emerald-600';
+                    upgradeRandomEquipment();
+                } else {
+                    btn.classList.add('choice-wrong');
+                    playWrongSound();
+                    feedbackText.textContent = `아쉬워요! 정답은 ${currentQuestion.answer}이에요.`;
+                    feedbackText.className = 'min-h-[2.2rem] text-xl sm:text-2xl mb-4 text-rose-600';
+
+                    // 정답 버튼 초록색으로 강조
+                    choiceButtons.forEach(b => {
+                        if (parseInt(b.textContent, 10) === currentQuestion.answer) {
+                            b.classList.add('choice-correct');
+                        }
+                    });
+                }
+
+                currentIndex += 1;
+                progressBar.style.width = `${(currentIndex / totalQuestions) * 100}%`;
+                correctCountText.textContent = correctCount;
+
+                setTimeout(() => {
+                    walkToNextQuestion();
+                }, isCorrect ? 1650 : 1900);
+            });
+        });
+
+        function showResultScreen() {
+            playVictorySound();
+            hudEl.classList.add('hidden');
+            gameAreaEl.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+
+            const totalEquipLv = equip.helmet + equip.armor + equip.weapon + equip.boots;
+            const ratio = correctCount / totalQuestions;
+
+            let rankTitle = '견습 용사';
+            if (ratio >= 0.9) rankTitle = '👑 전설의 수학 왕';
+            else if (ratio >= 0.7) rankTitle = '🌟 빛나는 영웅';
+            else if (ratio >= 0.45) rankTitle = '🛡️ 강철 기사';
+            else rankTitle = '🌱 씩씩한 견습 용사';
+
+            document.getElementById('rankBadge').textContent = rankTitle;
+            document.getElementById('resultScoreText').textContent = `${correctCount} / ${totalQuestions}문제`;
+            document.getElementById('resultEquipText').textContent = `Lv.${totalEquipLv} / 12`;
+
+            document.getElementById('resHelmet').textContent = `Lv.${equip.helmet}`;
+            document.getElementById('resArmor').textContent = `Lv.${equip.armor}`;
+            document.getElementById('resWeapon').textContent = `Lv.${equip.weapon}`;
+            document.getElementById('resBoots').textContent = `Lv.${equip.boots}`;
+
+            resultHeroWrapper.innerHTML = getHeroSVG(equip);
+        }
+
+        // 초기 배경에 용사 미리 보여주기
+        renderHero();
+    </script>
+</body>
+</html>
